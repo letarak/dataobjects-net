@@ -661,7 +661,7 @@ namespace Xtensive.Orm.Model
 
       var adapterIndex = 0;
       foreach (var field in Fields) {
-        if (field.IsStructure || field.IsEntitySet) {
+        if (field.IsStructure || field.IsEntitySet || field.IsJson) {
           field.AdapterIndex = adapterIndex++;
         }
       }
