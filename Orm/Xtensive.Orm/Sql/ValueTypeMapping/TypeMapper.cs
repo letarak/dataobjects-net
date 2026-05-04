@@ -312,7 +312,7 @@ namespace Xtensive.Sql
         return new SqlValueType(SqlType.Decimal);
       if (precision == null) {
         var resultPrecision = Math.Min(DecimalPrecisionLimit, MaxDecimalPrecision.Value);
-        var resultScale = resultPrecision / 2;
+        var resultScale = Math.Min(10, resultPrecision / 2);
         return new SqlValueType(SqlType.Decimal, resultPrecision, resultScale);
       }
       if (precision.Value > MaxDecimalPrecision.Value)
