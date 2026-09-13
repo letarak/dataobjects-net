@@ -89,10 +89,17 @@ namespace Xtensive.Orm.Providers
       // select statement
       var queryStatement = MakeUpSelectQuery(tableRef, hasColumns);
 
+      // Compiling the create statement is what lets a provider decorate the table name
+      // (Microsoft SQL Server rewrites it into "#Tmp_..."), so the physical name is only
+      // known after this call.
+      var createStatement = driver.Compile(SqlDdl.Create(table)).GetCommandText();
+
       var result = new TemporaryTableDescriptor(name) {
         TupleDescriptor = source,
         QueryStatement = queryStatement,
-        CreateStatement = driver.Compile(SqlDdl.Create(table)).GetCommandText(),
+        PhysicalName = table.DbName,
+        ColumnNames = hasColumns ? (IReadOnlyList<string>) resultFieldNames : Array.Empty<string>(),
+        CreateStatement = createStatement,
         DropStatement = driver.Compile(SqlDdl.Drop(table)).GetCommandText(),
 
         StoreSingleRecordRequest = CreateLazyPersistRequest(1),

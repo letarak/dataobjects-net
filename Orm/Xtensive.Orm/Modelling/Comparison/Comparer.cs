@@ -235,7 +235,7 @@ namespace Xtensive.Modelling.Comparison
         return movementInfo;
       }
 
-      var sc = StringComparer.OrdinalIgnoreCase;
+      var sc = StringComparer.Ordinal;
 
       // both source!=null && target!=null
       if (!(source is IUnnamedNode) && sc.Compare(source.Name, target.Name) != 0 && sc.Compare(GetTargetPath(source), target.Path) == 0)

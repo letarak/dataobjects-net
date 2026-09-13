@@ -103,7 +103,8 @@ namespace Xtensive.Sql.Drivers.SqlServer.v09
     {
       var temporaryTableInfo = new TemporaryTableInfo();
       temporaryTableInfo.MaxIdentifierLength = 116;
-      temporaryTableInfo.Features = TemporaryTableFeatures.Global | TemporaryTableFeatures.Local;
+      temporaryTableInfo.Features = TemporaryTableFeatures.Global | TemporaryTableFeatures.Local
+        | TemporaryTableFeatures.BulkCopy;
       temporaryTableInfo.AllowedDdlStatements = DdlStatements.All;
       return temporaryTableInfo;
     }

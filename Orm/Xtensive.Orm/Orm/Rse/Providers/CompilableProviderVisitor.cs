@@ -196,9 +196,13 @@ namespace Xtensive.Orm.Rse.Providers
     {
       var compilableSource = provider.Source;
       OnRecursionEntrance(provider);
-      var source = VisitCompilable(compilableSource);
+      // A store without a source reads from a temporary table owned outside of the provider tree,
+      // so there is nothing to visit below it.
+      var source = compilableSource == null ? null : VisitCompilable(compilableSource);
       _ = OnRecursionExit(provider);
-      return source == compilableSource ? provider : new StoreProvider(source, provider.Name);
+      return source == compilableSource
+        ? provider
+        : new StoreProvider(source, provider.Name, provider.IsExternalStorage);
     }
 
     /// <inheritdoc/>

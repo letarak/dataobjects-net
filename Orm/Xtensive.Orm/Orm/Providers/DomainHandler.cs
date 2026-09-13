@@ -46,6 +46,12 @@ namespace Xtensive.Orm.Providers
     public TemporaryTableManager TemporaryTableManager { get; private set; }
 
     /// <summary>
+    /// Gets the handler filling temporary tables with a provider native bulk load,
+    /// when the storage provides one.
+    /// </summary>
+    public TemporaryTableBulkWriter TemporaryTableBulkWriter { get; private set; }
+
+    /// <summary>
     /// Gets the command processor factory.
     /// </summary>
     public CommandProcessorFactory CommandProcessorFactory { get; private set; }
@@ -202,6 +208,7 @@ namespace Xtensive.Orm.Providers
     internal void BuildHandlers()
     {
       TemporaryTableManager = Handlers.Create<TemporaryTableManager>();
+      TemporaryTableBulkWriter = Handlers.Create<TemporaryTableBulkWriter>();
       CommandProcessorFactory = Handlers.Create<CommandProcessorFactory>();
       var persistRequestBuilder = Handlers.Create<PersistRequestBuilder>();
       Persister = new Persister(Handlers, persistRequestBuilder);

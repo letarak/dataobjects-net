@@ -1648,6 +1648,15 @@ namespace Xtensive.Orm.Linq
     {
       var sequence = sequenceExpression.StripCasts();
 
+      if (sequence is ConstantExpression storedSequenceConstant
+        && storedSequenceConstant.Value is IStoredSequenceSource storedSequenceSource) {
+        if (compiledQueryScope != null) {
+          throw new NotSupportedException(Strings.ExStoredSequenceIsNotSupportedInCompiledQueries);
+        }
+
+        return CreateStoredSequenceProjectionExpression(storedSequenceSource.Handle, this);
+      }
+
       if (compiledQueryScope != null && QueryHelper.IsDirectEntitySetQuery(sequence)) {
         throw new NotSupportedException(
           Strings.ExDirectQueryingForEntitySetInCompiledQueriesIsNotSupportedUseQueryEndpointItemsInstead);

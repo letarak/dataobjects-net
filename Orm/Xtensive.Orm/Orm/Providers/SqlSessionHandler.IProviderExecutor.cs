@@ -43,8 +43,17 @@ namespace Xtensive.Orm.Providers
       ParameterContext parameterContext)
     {
       Prepare();
+      if (CanBulkStore(descriptor)) {
+        FlushRegisteredTasks(parameterContext);
+        if (domainHandler.TemporaryTableBulkWriter.TryStore(
+          connection.UnderlyingConnection, connection.ActiveTransaction,
+          (TemporaryTableDescriptor) descriptor, tuples)) {
+          return;
+        }
+      }
+
       StoreInternal(descriptor, tuples);
-      ExecuteInternal(parameterContext, false, CancellationToken.None).GetAwaiter().GetResult();
+      FlushRegisteredTasks(parameterContext);
     }
 
     /// <inheritdoc/>
@@ -53,10 +62,36 @@ namespace Xtensive.Orm.Providers
     {
       await PrepareAsync(token).ConfigureAwait(false);
 
+      if (CanBulkStore(descriptor)) {
+        await ExecuteInternal(parameterContext, true, token).ConfigureAwait(false);
+        if (await domainHandler.TemporaryTableBulkWriter.TryStoreAsync(
+          connection.UnderlyingConnection, connection.ActiveTransaction,
+          (TemporaryTableDescriptor) descriptor, tuples, token).ConfigureAwait(false)) {
+          return;
+        }
+      }
+
       StoreInternal(descriptor, tuples);
 
       await ExecuteInternal(parameterContext, true, token);
     }
+
+    private bool CanBulkStore(IPersistDescriptor descriptor)
+    {
+      if (descriptor is not TemporaryTableDescriptor temporaryTableDescriptor) {
+        return false;
+      }
+
+      var bulkWriter = domainHandler.TemporaryTableBulkWriter;
+      return bulkWriter != null && bulkWriter.IsSupported && bulkWriter.CanStore(temporaryTableDescriptor);
+    }
+
+    /// <summary>
+    /// Executes everything registered so far. A bulk load bypasses the command processor, so pending
+    /// tasks have to be sent first to keep their position in the command stream.
+    /// </summary>
+    private void FlushRegisteredTasks(ParameterContext parameterContext) =>
+      ExecuteInternal(parameterContext, false, CancellationToken.None).GetAwaiter().GetResult();
 
     /// <inheritdoc/>
     void IProviderExecutor.Clear(IPersistDescriptor descriptor, ParameterContext parameterContext)

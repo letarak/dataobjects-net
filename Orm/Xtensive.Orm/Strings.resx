@@ -2276,6 +2276,21 @@ Error: {1}</value>
   <data name="ExTemporaryTablesAreNotSupportedByCurrentStorage" xml:space="preserve">
     <value>Temporary tables are not supported by current storage</value>
   </data>
+  <data name="ExStoredSequenceRequiresActiveTransaction" xml:space="preserve">
+    <value>Storing a sequence in a temporary table requires an active transaction, because the table lives only as long as the connection it was created on. Open a transaction before calling this method.</value>
+  </data>
+  <data name="ExStoredSequenceIsDisposed" xml:space="preserve">
+    <value>Stored sequence is disposed, its temporary table does not exist anymore</value>
+  </data>
+  <data name="ExStoredSequenceIsNotValidAnymore" xml:space="preserve">
+    <value>Stored sequence is not valid anymore, because the transaction it was created in has been completed and the connection holding its temporary table has been closed</value>
+  </data>
+  <data name="ExStoredSequenceIsNotSupportedInCompiledQueries" xml:space="preserve">
+    <value>Stored sequences are not supported in compiled queries, because a stored sequence is bound to a temporary table that only exists while its handle is alive</value>
+  </data>
+  <data name="ExStoredSequenceIsAlreadyMaterialized" xml:space="preserve">
+    <value>Data of a stored sequence is already materialized in a temporary table and cannot be enumerated in memory</value>
+  </data>
   <data name="TypeIdRangeForDatabaseXYZIsExhausted" xml:space="preserve">
     <value>Type ID range for database '{0}' ({1}, {2}) is exhausted</value>
   </data>

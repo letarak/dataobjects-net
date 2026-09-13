@@ -5,6 +5,7 @@
 // Created:    2009.11.12
 
 using System;
+using System.Collections.Generic;
 using Xtensive.Core;
 
 using Xtensive.Tuples;
@@ -22,7 +23,23 @@ namespace Xtensive.Orm.Providers
     /// Gets the unique name of this temporary table.
     /// </summary>
     public string Name { get; private set; }
-    
+
+    /// <summary>
+    /// Gets or sets the name of this temporary table as it appears in the generated SQL.
+    /// </summary>
+    /// <remarks>
+    /// Unlike <see cref="Name"/>, this is the name the storage actually knows the table by,
+    /// including any provider specific decoration - for instance Microsoft SQL Server
+    /// prefixes local temporary tables with <c>#</c>.
+    /// </remarks>
+    public string PhysicalName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the names of the table columns, in <see cref="TupleDescriptor"/> field order.
+    /// Empty when the table has no columns.
+    /// </summary>
+    public IReadOnlyList<string> ColumnNames { get; set; }
+
     /// <summary>
     /// Gets or sets the tuple descriptor associated with this table descriptor.
     /// </summary>

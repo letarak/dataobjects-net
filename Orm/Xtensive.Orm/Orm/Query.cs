@@ -732,5 +732,85 @@ namespace Xtensive.Orm
     {
       return Session.Demand().Query.Store(source);
     }
+
+    /// <summary>
+    /// Immediately stores the specified sequence of keys (<see cref="Entity">entities</see>),
+    /// anonymous types or DTOs in a temporary table and allows it to be used as
+    /// <see cref="IQueryable{T}"/> further.
+    /// </summary>
+    /// <typeparam name="TElement">The type of the sequence element.</typeparam>
+    /// <param name="source">The sequence to store.</param>
+    /// <returns>
+    /// A disposable query over the stored sequence. The temporary table is created and filled by
+    /// this call and is dropped when the returned instance is disposed.
+    /// </returns>
+    /// <remarks>
+    /// See <see cref="QueryEndpoint.StoreInTempTable{TElement}"/> for the difference from
+    /// <see cref="Store{TElement}"/> and for the lifetime rules of the returned instance.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">There is no active transaction.</exception>
+    /// <exception cref="NotSupportedException">Current storage does not support temporary tables.</exception>
+    public static Linq.StoredSequence<TElement> StoreInTempTable<TElement>(IEnumerable<TElement> source)
+    {
+      return Session.Demand().Query.StoreInTempTable(source);
+    }
+
+    /// <summary>
+    /// Asynchronously stores the specified sequence of keys (<see cref="Entity">entities</see>),
+    /// anonymous types or DTOs in a temporary table and allows it to be used as
+    /// <see cref="IQueryable{T}"/> further.
+    /// </summary>
+    /// <typeparam name="TElement">The type of the sequence element.</typeparam>
+    /// <param name="source">The sequence to store.</param>
+    /// <param name="token">Token to cancel the operation.</param>
+    /// <returns>
+    /// A task whose result is a disposable query over the stored sequence. See
+    /// <see cref="QueryEndpoint.StoreInTempTable{TElement}"/> for the lifetime rules.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">There is no active transaction.</exception>
+    /// <exception cref="NotSupportedException">Current storage does not support temporary tables.</exception>
+    public static ValueTask<Linq.StoredSequence<TElement>> StoreInTempTableAsync<TElement>(
+      IEnumerable<TElement> source, CancellationToken token = default)
+    {
+      return Session.Demand().Query.StoreInTempTableAsync(source, token);
+    }
+
+    /// <summary>
+    /// Immediately stores the specified sequence of keys (<see cref="Entity">entities</see>),
+    /// anonymous types or DTOs in a session scoped temporary table and allows it to be used as
+    /// <see cref="IQueryable{T}"/> further.
+    /// </summary>
+    /// <typeparam name="TElement">The type of the sequence element.</typeparam>
+    /// <param name="source">The sequence to store.</param>
+    /// <returns>A query over the stored sequence.</returns>
+    /// <remarks>
+    /// Same as <see cref="StoreInTempTable{TElement}"/>, but the result is not disposable: the storage
+    /// removes the table itself once the connection is closed. See
+    /// <see cref="QueryEndpoint.StoreInSessionTable{TElement}"/> for the lifetime rules.
+    /// </remarks>
+    /// <exception cref="NotSupportedException">Current storage does not support temporary tables.</exception>
+    public static IQueryable<TElement> StoreInSessionTable<TElement>(IEnumerable<TElement> source)
+    {
+      return Session.Demand().Query.StoreInSessionTable(source);
+    }
+
+    /// <summary>
+    /// Asynchronously stores the specified sequence of keys (<see cref="Entity">entities</see>),
+    /// anonymous types or DTOs in a session scoped temporary table and allows it to be used as
+    /// <see cref="IQueryable{T}"/> further.
+    /// </summary>
+    /// <typeparam name="TElement">The type of the sequence element.</typeparam>
+    /// <param name="source">The sequence to store.</param>
+    /// <param name="token">Token to cancel the operation.</param>
+    /// <returns>
+    /// A task whose result is a query over the stored sequence. See
+    /// <see cref="QueryEndpoint.StoreInSessionTable{TElement}"/> for the lifetime rules.
+    /// </returns>
+    /// <exception cref="NotSupportedException">Current storage does not support temporary tables.</exception>
+    public static ValueTask<IQueryable<TElement>> StoreInSessionTableAsync<TElement>(
+      IEnumerable<TElement> source, CancellationToken token = default)
+    {
+      return Session.Demand().Query.StoreInSessionTableAsync(source, token);
+    }
   }
 }

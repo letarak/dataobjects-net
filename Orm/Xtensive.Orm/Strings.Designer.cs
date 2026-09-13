@@ -4246,6 +4246,51 @@ namespace Xtensive {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Storing a sequence in a temporary table requires an active transaction, because the table lives only as long as the connection it was created on. Open a transaction before calling this method..
+        /// </summary>
+        internal static string ExStoredSequenceRequiresActiveTransaction {
+            get {
+                return ResourceManager.GetString("ExStoredSequenceRequiresActiveTransaction", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stored sequence is disposed, its temporary table does not exist anymore.
+        /// </summary>
+        internal static string ExStoredSequenceIsDisposed {
+            get {
+                return ResourceManager.GetString("ExStoredSequenceIsDisposed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stored sequence is not valid anymore, because the transaction it was created in has been completed and the connection holding its temporary table has been closed.
+        /// </summary>
+        internal static string ExStoredSequenceIsNotValidAnymore {
+            get {
+                return ResourceManager.GetString("ExStoredSequenceIsNotValidAnymore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stored sequences are not supported in compiled queries, because a stored sequence is bound to a temporary table that only exists while its handle is alive.
+        /// </summary>
+        internal static string ExStoredSequenceIsNotSupportedInCompiledQueries {
+            get {
+                return ResourceManager.GetString("ExStoredSequenceIsNotSupportedInCompiledQueries", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Data of a stored sequence is already materialized in a temporary table and cannot be enumerated in memory.
+        /// </summary>
+        internal static string ExStoredSequenceIsAlreadyMaterialized {
+            get {
+                return ResourceManager.GetString("ExStoredSequenceIsAlreadyMaterialized", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Term weight value must be between {0} and {1}.
         /// </summary>
         internal static string ExTermWeightValueMustBeBetweenXAndY {

@@ -1795,6 +1795,27 @@ namespace Xtensive.Orm.Linq
       return new ProjectionExpression(itemType, itemProjector, TranslatedQuery.EmptyTupleParameterBindings);
     }
 
+    private static ProjectionExpression CreateStoredSequenceProjectionExpression(StoredSequenceHandle handle, Translator translator)
+    {
+      handle.EnsureUsable();
+      var translatorContext = translator.context;
+      var tupleDescriptor = handle.TupleDescriptor;
+      var columnNames = handle.ColumnNames;
+      var columns = tupleDescriptor
+        .Select((x, i) => new SystemColumn(columnNames[i], i, x))
+        .Cast<Column>()
+        .ToArray(tupleDescriptor.Count);
+      var rsHeader = new RecordSetHeader(tupleDescriptor, columns);
+      // The raw source is never enumerated - the table is already filled - but it has to stay in the
+      // tree, because the record set pipeline uses it to prune and remap the columns of the store.
+      var rawProvider = new RawProvider(rsHeader, handle.TupleSource);
+      var recordset = new StoreProvider(rawProvider, handle.Name, true);
+      var itemProjector = new ItemProjectorExpression(handle.ItemExpression, recordset, translatorContext);
+      if (translator.State.JoinLocalCollectionEntity)
+        itemProjector = EntityExpressionJoiner.JoinEntities(translator, itemProjector);
+      return new ProjectionExpression(handle.ItemType, itemProjector, TranslatedQuery.EmptyTupleParameterBindings);
+    }
+
     private Expression BuildInterfaceExpression(MemberExpression ma)
     {
       var @interface = ma.Expression.Type;

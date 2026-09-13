@@ -344,7 +344,7 @@ namespace Xtensive.Orm.Rse.Transformation
       _ = OnRecursionExit(provider);
       return source == compilableSource
         ? provider
-        : new StoreProvider(source, provider.Name);
+        : new StoreProvider(source, provider.Name, provider.IsExternalStorage);
     }
 
     protected override CompilableProvider VisitConcat(ConcatProvider provider) => VisitSetOperationProvider(provider);

@@ -819,6 +819,106 @@ namespace Xtensive.Orm
     }
 
     /// <summary>
+    /// Immediately stores the specified <paramref name="source"/> in a temporary table
+    /// and provides a query over the stored items.
+    /// </summary>
+    /// <typeparam name="TElement">Item type.</typeparam>
+    /// <param name="source">Items to store.</param>
+    /// <returns>
+    /// A disposable query over the stored items. The temporary table is created and filled by this
+    /// call and is dropped when the returned instance is disposed.
+    /// </returns>
+    /// <remarks>
+    /// <para>
+    /// Unlike <see cref="Store{TElement}"/>, which creates, fills and clears a temporary table on
+    /// every query execution, this method does it once. The returned query can therefore be used
+    /// any number of times within a single query or across several queries without repeating the
+    /// table lifecycle, and it can also be used where a per-execution lifecycle is not acceptable,
+    /// for instance in bulk update and delete operations.
+    /// </para>
+    /// <para>
+    /// A temporary table belongs to the connection it was created on, so an active transaction is
+    /// required. The returned instance must be disposed before that transaction is completed,
+    /// because afterwards the table no longer exists and the query becomes unusable.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">There is no active transaction.</exception>
+    /// <exception cref="NotSupportedException">Current storage does not support temporary tables.</exception>
+    public StoredSequence<TElement> StoreInTempTable<TElement>(IEnumerable<TElement> source)
+    {
+      var handle = StoredSequenceHandle.Create<TElement>(session, source, true);
+      return CreateStoredSequence<TElement>(handle);
+    }
+
+    /// <summary>
+    /// Asynchronously stores the specified <paramref name="source"/> in a temporary table
+    /// and provides a query over the stored items.
+    /// </summary>
+    /// <typeparam name="TElement">Item type.</typeparam>
+    /// <param name="source">Items to store.</param>
+    /// <param name="token">Token to cancel the operation.</param>
+    /// <returns>
+    /// A task whose result is a disposable query over the stored items. See
+    /// <see cref="StoreInTempTable{TElement}"/> for the lifetime rules of the returned instance.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">There is no active transaction.</exception>
+    /// <exception cref="NotSupportedException">Current storage does not support temporary tables.</exception>
+    public async ValueTask<StoredSequence<TElement>> StoreInTempTableAsync<TElement>(
+      IEnumerable<TElement> source, CancellationToken token = default)
+    {
+      var handle = await StoredSequenceHandle.CreateAsync<TElement>(session, source, true, token)
+        .ConfigureAwait(false);
+      return CreateStoredSequence<TElement>(handle);
+    }
+
+    /// <summary>
+    /// Immediately stores the specified <paramref name="source"/> in a session scoped temporary table
+    /// and provides a query over the stored items.
+    /// </summary>
+    /// <typeparam name="TElement">Item type.</typeparam>
+    /// <param name="source">Items to store.</param>
+    /// <returns>A query over the stored items.</returns>
+    /// <remarks>
+    /// <para>
+    /// Same as <see cref="StoreInTempTable{TElement}"/>, except that the returned query is not
+    /// disposable and nothing has to be released: the storage removes the table itself once the
+    /// connection it was created on is closed. Use this where there is no scope that could own the
+    /// table, for instance when the query is built inside a server side method of a filter expression.
+    /// </para>
+    /// <para>
+    /// The table therefore lives until the end of the current transaction, or until the session is
+    /// disposed when there is no transaction. Using the returned query after that point fails, because
+    /// the connection - and the table with it - is already gone.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="NotSupportedException">Current storage does not support temporary tables.</exception>
+    public IQueryable<TElement> StoreInSessionTable<TElement>(IEnumerable<TElement> source)
+    {
+      var handle = StoredSequenceHandle.Create<TElement>(session, source, false);
+      return CreateStoredQuery<TElement>(handle);
+    }
+
+    /// <summary>
+    /// Asynchronously stores the specified <paramref name="source"/> in a session scoped temporary
+    /// table and provides a query over the stored items.
+    /// </summary>
+    /// <typeparam name="TElement">Item type.</typeparam>
+    /// <param name="source">Items to store.</param>
+    /// <param name="token">Token to cancel the operation.</param>
+    /// <returns>
+    /// A task whose result is a query over the stored items. See
+    /// <see cref="StoreInSessionTable{TElement}"/> for the lifetime rules.
+    /// </returns>
+    /// <exception cref="NotSupportedException">Current storage does not support temporary tables.</exception>
+    public async ValueTask<IQueryable<TElement>> StoreInSessionTableAsync<TElement>(
+      IEnumerable<TElement> source, CancellationToken token = default)
+    {
+      var handle = await StoredSequenceHandle.CreateAsync<TElement>(session, source, false, token)
+        .ConfigureAwait(false);
+      return CreateStoredQuery<TElement>(handle);
+    }
+
+    /// <summary>
     /// Creates query for the <see cref="EntitySet{TItem}"/>
     /// defined by <paramref name="provider"/> expression.
     /// This method is suitable for usage within compiled queries.
@@ -834,6 +934,16 @@ namespace Xtensive.Orm
     }
 
     #region Private / internal methods
+
+    private StoredSequence<TElement> CreateStoredSequence<TElement>(StoredSequenceHandle handle) =>
+      new StoredSequence<TElement>(handle, CreateStoredQuery<TElement>(handle));
+
+    private IQueryable<TElement> CreateStoredQuery<TElement>(StoredSequenceHandle handle)
+    {
+      var method = WellKnownMembers.Queryable.AsQueryable.CachedMakeGenericMethod(typeof(TElement));
+      var expression = Expression.Call(method, Expression.Constant(new StoredSequenceSource<TElement>(handle)));
+      return Provider.CreateQuery<TElement>(expression);
+    }
 
     /// <exception cref="ArgumentException"><paramref name="keyValues"/> array is empty.</exception>
     private Key GetKeyByValues<T>(object[] keyValues)

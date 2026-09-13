@@ -37,5 +37,11 @@ namespace Xtensive.Sql.Info
     /// Indicates that RDBMS allows to preserve rows on commit.
     /// </summary>
     PreserveRowsOnCommit = 0x8,
+
+    /// <summary>
+    /// Indicates that rows can be loaded into a temporary table
+    /// with a provider native bulk copy operation instead of INSERT statements.
+    /// </summary>
+    BulkCopy = 0x10,
   }
 }

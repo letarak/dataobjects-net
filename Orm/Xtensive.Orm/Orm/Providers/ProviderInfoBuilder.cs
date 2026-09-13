@@ -115,8 +115,11 @@ namespace Xtensive.Orm.Providers
         f |= ProviderFeatures.DateTimeOffsetEmulation;
 
       var temporaryTable = serverInfo.TemporaryTable;
-      if (temporaryTable!=null && temporaryTable.Features.Supports(TemporaryTableFeatures.Local))
+      if (temporaryTable!=null && temporaryTable.Features.Supports(TemporaryTableFeatures.Local)) {
         f |= ProviderFeatures.TemporaryTables;
+        if (temporaryTable.Features.Supports(TemporaryTableFeatures.BulkCopy))
+          f |= ProviderFeatures.BulkCopyTemporaryTables;
+      }
       else if (serverFeatures.Supports(ServerFeatures.TemporaryTableEmulation))
         f |= ProviderFeatures.TemporaryTableEmulation;
 

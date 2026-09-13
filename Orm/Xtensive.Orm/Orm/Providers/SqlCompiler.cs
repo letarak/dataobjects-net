@@ -390,14 +390,20 @@ namespace Xtensive.Orm.Providers
     /// <inheritdoc/>
     protected override SqlProvider VisitStore(StoreProvider provider)
     {
-      var source = provider.Source is RawProvider rawProvider
-            ? (ExecutableProvider) (new Rse.Providers.ExecutableRawProvider(rawProvider))
-            : Compile(provider.Source);
       var columnNames = provider.Header.Columns.Select(column => column.Name).ToArray();
       var descriptor = DomainHandler.TemporaryTableManager
         .BuildDescriptor(Mapping, provider.Name, provider.Header.TupleDescriptor, columnNames);
       var request = CreateQueryRequest(Driver, descriptor.QueryStatement, null, descriptor.TupleDescriptor, QueryRequestOptions.Empty);
       anyTemporaryTablesRequired = true;
+      if (provider.IsExternalStorage) {
+        // The temporary table has already been created and filled by StoredSequenceHandle,
+        // so there is nothing to acquire, populate or clear at enumeration time.
+        return new SqlProvider(Handlers, request, provider, Array.Empty<ExecutableProvider>());
+      }
+
+      var source = provider.Source is RawProvider rawProvider
+            ? (ExecutableProvider) (new Rse.Providers.ExecutableRawProvider(rawProvider))
+            : Compile(provider.Source);
       return new SqlStoreProvider(Handlers, request, descriptor, provider, source);
     }
     

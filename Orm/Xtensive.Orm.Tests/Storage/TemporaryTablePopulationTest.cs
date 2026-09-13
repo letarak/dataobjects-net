@@ -73,6 +73,9 @@ namespace Xtensive.Orm.Tests.Storage
     [TestCase(WellKnown.MultiRowInsertBigBatchSize * 2 + WellKnown.MultiRowInsertSmallBatchSize * 2 + 2)]
     public void MainTest(int numOfValues)
     {
+      var usesBulkCopy = StorageProviderInfo.Instance
+        .CheckAllFeaturesSupported(ProviderFeatures.BulkCopyTemporaryTables);
+
       var commands = new List<(string Command, int ParamtersCount)>();
 
       var values = Enumerable.Range(0, numOfValues).ToArray(numOfValues);
@@ -84,6 +87,13 @@ namespace Xtensive.Orm.Tests.Storage
         session.Events.DbCommandExecuting += LogCommands;
         _ = session.Query.All<TestEntity>().Where(e => e.Id.In(values)).ToList();
         session.Events.DbCommandExecuting += LogCommands;
+      }
+
+      if (usesBulkCopy) {
+        // The temporary table is filled with a provider native bulk load, which bypasses the command
+        // pipeline, so no INSERT statement is emitted at all. Batching does not apply.
+        Assert.That(commands, Is.Empty);
+        return;
       }
 
       var (bigBatches, smallBatches, sigleRows) = GetExpectedCommandsCount(numOfValues);
@@ -123,6 +133,9 @@ namespace Xtensive.Orm.Tests.Storage
     public void BatchesParameterCountControlCompatibilityTest()
     {
       Require.AllFeaturesSupported(ProviderFeatures.DmlBatches);
+      // Nothing to control here: a bulk load sends no INSERT statements, so neither the number of
+      // batches nor the parameter count per batch applies.
+      Require.AllFeaturesNotSupported(ProviderFeatures.BulkCopyTemporaryTables);
 
       var maxParametersCount = StorageProviderInfo.Instance.Info.MaxQueryParameterCount;
       if(maxParametersCount == int.MaxValue) {
@@ -173,6 +186,33 @@ namespace Xtensive.Orm.Tests.Storage
           commands.Add((c.CommandText, c.Parameters.Count));
         }
       }
+    }
+
+    /// <summary>
+    /// <see cref="MainTest"/> only verifies that a bulk load emits no <c>INSERT</c>. This one verifies
+    /// that the rows really arrive in the temporary table and are read back correctly.
+    /// </summary>
+    [Test]
+    public void BulkLoadedTableIsQueryableTest()
+    {
+      Require.AllFeaturesSupported(ProviderFeatures.BulkCopyTemporaryTables);
+
+      // The only stored entity has Id = -300, so this range must match exactly one row.
+      var values = Enumerable.Range(-305, 20).ToArray(20);
+
+      using var session = Domain.OpenSession();
+      using var tx = session.OpenTransaction();
+
+      var found = session.Query.All<TestEntity>()
+        .Where(e => e.Id.In(values))
+        .Select(e => e.Id)
+        .ToList();
+
+      Assert.That(found, Is.EqualTo(new[] { -300 }));
+      Assert.That(session.Query.All<TestEntity>().Where(e => e.Id.In(new[] { -300 })).Count(), Is.EqualTo(1));
+      Assert.That(session.Query.All<TestEntity>().Where(e => e.Id.In(new[] { 1, 2, 3 })).Count(), Is.EqualTo(0));
+
+      tx.Complete();
     }
 
     private (int bigBatches, int smallBatches, int sigleRows) GetExpectedCommandsCount(int numberOfValues)
