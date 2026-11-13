@@ -1,6 +1,6 @@
-// Copyright (C) 2003-2010 Xtensive LLC.
-// All rights reserved.
-// For conditions of distribution and use, see license.
+// Copyright (C) 2009-2026 Xtensive LLC.
+// This code is distributed under MIT license terms.
+// See the License.txt file in the project root for more information.
 // Created by: Alexander Nikolaev
 // Created:    2009.10.08
 
@@ -26,14 +26,12 @@ namespace Xtensive.Orm.Tests.Storage.Prefetch
       config.Sessions.Default.CacheSize = 2;
       config.KeyCacheSize = 2;
       config.UpgradeMode = DomainUpgradeMode.Recreate;
-      config.Types.Register(typeof(Supplier).Assembly, typeof(Supplier).Namespace);
+      config.Types.RegisterCaching(typeof(Supplier).Assembly, typeof(Supplier).Namespace);
       return config;
     }
 
-    [OneTimeSetUp]
-    public override void TestFixtureSetUp()
+    protected override void PopulateData()
     {
-      base.TestFixtureSetUp();
       using (var session = Domain.OpenSession())
       using (var transactionScope = session.OpenTransaction()) {
         for (int i = 0; i < 111; i++)

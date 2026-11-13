@@ -2589,15 +2589,6 @@ namespace Xtensive {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Key already exists..
-        /// </summary>
-        internal static string ExKeyAlreadyExists {
-            get {
-                return ResourceManager.GetString("ExKeyAlreadyExists", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to The Key belongs to different storage node..
         /// </summary>
         internal static string ExKeyBelongsToDifferentStorageNode {
@@ -3472,6 +3463,15 @@ namespace Xtensive {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Changes of persistent objects are not allowed at this point due to possibility of changes not saved to database..
+        /// </summary>
+        internal static string ExPersistentChangesAreNotAllowed {
+            get {
+                return ResourceManager.GetString("ExPersistentChangesAreNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Persistent type &apos;{0}&apos; is not entity or persistent interface..
         /// </summary>
         internal static string ExPersistentTypeXIsNotEntityOrPersistentInterface {
@@ -3756,6 +3756,15 @@ namespace Xtensive {
         internal static string ExResultIsNotAvailable {
             get {
                 return ResourceManager.GetString("ExResultIsNotAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Result selector is not supported for SelectMany over GroupBy result..
+        /// </summary>
+        internal static string ExResultSelectorIsNotSupportedForSelectManyOverGrouping {
+            get {
+                return ResourceManager.GetString("ExResultSelectorIsNotSupportedForSelectManyOverGrouping", resourceCulture);
             }
         }
         
@@ -4724,15 +4733,6 @@ namespace Xtensive {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Query was compiled with DomainConfiguration.ShareStorageSchemaOverNodes option set to true, it requires PostCompilerConfiguration.SchemaMapping and PostCompilerConfiguration.DatabaseMapping collections to be provided..
-        /// </summary>
-        internal static string ExUnableToActualizeSchemaNodeInQuery {
-            get {
-                return ResourceManager.GetString("ExUnableToActualizeSchemaNodeInQuery", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to The type &apos;{0}&apos;,which contains renaming field &apos;{1}&apos;, doesn&apos;t exist in storage model..
         /// </summary>
         internal static string ExTypeXWhichContainsRenamingFieldYDoesntExistInStorageModel {
@@ -4742,11 +4742,11 @@ namespace Xtensive {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Unable to activate EntitySet for &apos;{0}&apos; field because it does not has association..
+        ///   Looks up a localized string similar to Query was compiled with DomainConfiguration.ShareStorageSchemaOverNodes option set to true, it requires PostCompilerConfiguration.SchemaMapping and PostCompilerConfiguration.DatabaseMapping collections to be provided..
         /// </summary>
-        internal static string ExUnableToActivateEntitySetWithoutAssociation {
+        internal static string ExUnableToActualizeSchemaNodeInQuery {
             get {
-                return ResourceManager.GetString("ExUnableToActivateEntitySetWithoutAssociation", resourceCulture);
+                return ResourceManager.GetString("ExUnableToActualizeSchemaNodeInQuery", resourceCulture);
             }
         }
         
@@ -6174,6 +6174,15 @@ namespace Xtensive {
         internal static string LogItemFormat {
             get {
                 return ResourceManager.GetString("LogItemFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Key generator kind for hierarchy with root &apos;{0}&apos; has changed to None. Make sure that all key values are recieved by constructor and passed to one of Entity constructors..
+        /// </summary>
+        internal static string LogKeyGeneratorKindForHierarchyWithRootXHasChangedToNone {
+            get {
+                return ResourceManager.GetString("LogKeyGeneratorKindForHierarchyWithRootXHasChangedToNone", resourceCulture);
             }
         }
         

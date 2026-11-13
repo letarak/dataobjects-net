@@ -60,7 +60,7 @@ namespace Xtensive.Orm.Tests.Storage.VersionRootModel
       if (Order==null)
         return Enumerable.Empty<Entity>();
       else 
-        return EnumerableUtils.One((Entity) Order);
+        return Enumerable.Repeat((Entity) Order, 1);
     }
   }
 
@@ -127,7 +127,7 @@ namespace Xtensive.Orm.Tests.Storage
     protected override DomainConfiguration BuildConfiguration()
     {
       DomainConfiguration config = base.BuildConfiguration();
-      config.Types.Register(Assembly.GetExecutingAssembly(), "Xtensive.Orm.Tests.Storage.VersionRootModel");
+      config.Types.RegisterCaching(Assembly.GetExecutingAssembly(), "Xtensive.Orm.Tests.Storage.VersionRootModel");
       return config;
     }
 

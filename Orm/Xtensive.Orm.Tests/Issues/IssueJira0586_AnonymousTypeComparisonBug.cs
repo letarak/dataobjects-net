@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2015 Xtensive LLC.
+// Copyright (C) 2015 Xtensive LLC.
 // All rights reserved.
 // For conditions of distribution and use, see license.
 // Created by: Alexey Kulakov
@@ -108,7 +108,7 @@ namespace Xtensive.Orm.Tests.Issues
 
         var masterCredit = Query.All<PacioliPosting>();
 
-        var join = from r in masterCredit.LeftJoin(
+        var join = from r in masterCredit.LeftJoinEx(
           tableParts,
           a => a.CreditAccount.Id,
           a => a.Account.Id,
@@ -129,7 +129,7 @@ namespace Xtensive.Orm.Tests.Issues
     {
       var configuration = base.BuildConfiguration();
       configuration.UpgradeMode = DomainUpgradeMode.Recreate;
-      configuration.Types.Register(typeof(EntityBase).Assembly, typeof(EntityBase).Namespace);
+      configuration.Types.RegisterCaching(typeof(EntityBase).Assembly, typeof(EntityBase).Namespace);
       return configuration;
     }
   }

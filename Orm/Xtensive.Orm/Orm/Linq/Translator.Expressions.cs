@@ -506,6 +506,7 @@ namespace Xtensive.Orm.Linq
         if (methodDeclaringType == typeof(QueryableExtensions)) {
           return methodName switch {
             Reflection.WellKnown.QueryableExtensions.LeftJoin => VisitLeftJoin(mc),
+            Reflection.WellKnown.QueryableExtensions.LeftJoinEx => VisitLeftJoin(mc),
             Reflection.WellKnown.QueryableExtensions.In => VisitIn(mc),
             Reflection.WellKnown.QueryableExtensions.Lock => VisitLock(mc),
             Reflection.WellKnown.QueryableExtensions.Take => VisitTake(mc.Arguments[0], mc.Arguments[1]),
@@ -526,6 +527,17 @@ namespace Xtensive.Orm.Linq
               return VisitContainsAll(mc.Arguments[0], mc.Arguments[1], context.IsRoot(mc), method.GetGenericArguments()[0]);
             case Reflection.WellKnown.CollectionExtensions.ContainsNone:
               return VisitContainsNone(mc.Arguments[0], mc.Arguments[1], context.IsRoot(mc), method.GetGenericArguments()[0]);
+          }
+        }
+
+        if (methodDeclaringType == typeof(MemoryExtensions)) {
+          var parameters = method.GetParameters();
+
+          if (methodName.Equals(nameof(MemoryExtensions.Contains), StringComparison.Ordinal)) {
+            // There might be 2 or 3 arguments.
+            // In case of three, last one is IEqualityComparer<T> which will probably have default value
+            // Comparer doesn't matter in context of our queries, so we ignore it
+            return VisitContains(mc.Arguments[0].StripImplicitCast(), mc.Arguments[1], false);
           }
         }
 
@@ -689,15 +701,14 @@ namespace Xtensive.Orm.Linq
       // ReSharper restore ConditionIsAlwaysTrueOrFalse
       // ReSharper restore HeuristicUnreachableCode
 
-      var arguments = VisitNewExpressionArguments(newExpression);
+      var arguments = VisitNewExpressionArguments(newExpression, out var constructorParameters);
       if (newExpression.IsAnonymousConstructor()) {
-        return newExpression.Members==null
+        return newExpression.Members == null
           ? Expression.New(newExpression.Constructor, arguments)
           : Expression.New(newExpression.Constructor, arguments, newExpression.Members);
       }
 
-      var constructorParameters = newExpression.GetConstructorParameters();
-      if (constructorParameters.Length != arguments.Count)
+      if (constructorParameters.Length != arguments.Length)
         throw Exceptions.InternalError(Strings.ExInvalidNumberOfParametersInNewExpression, OrmLog.Instance);
 
       var bindings = GetBindingsForConstructor(constructorParameters, arguments, newExpression);
@@ -1375,7 +1386,7 @@ namespace Xtensive.Orm.Linq
     {
       var newExpression = mi.NewExpression;
       VisitNewExpressionArgumentsSkipResults(newExpression);
-      var bindings = VisitBindingList(mi.Bindings).Cast<MemberAssignment>();
+      var bindings = VisitBindingList((IReadOnlyList<MemberBinding>) mi.Bindings).Cast<MemberAssignment>();
       var constructorExpression = (ConstructorExpression) VisitNew(mi.NewExpression);
       foreach (var binding in bindings) {
         var member = binding.Member.MemberType == MemberTypes.Property
@@ -1405,26 +1416,41 @@ namespace Xtensive.Orm.Linq
         if (memberIndex < 0)
           throw new InvalidOperationException(string.Format(Strings.ExCouldNotGetMemberXFromExpression, member));
         var argument = newExpression.Arguments[memberIndex];
-        var currentLambda = State.CurrentLambda;
-        if (!(currentLambda is null) && context.Bindings.TryGetValue(currentLambda.Parameters[0], out var projection)) {
-          // Here, we try to detect whether the expression has already visited, in such cases
-          // re-visiting it may cause issues. For instance, .OrderBy(x=>x.SomeField) translation
-          // gets projection of already visited source and substitutes parameter 'x' access with 
-          // that projection. For now TranslatorState.ShouldOmitConvertToObject == true, is a marker
-          // of OrderBy visiting, because it is the only place that sets 'true' to the property,
-          // but we can't rely on it for future-proof solution.
 
-          // Knowing that parameter-to-projection binding happens when expression has visited,
-          // we assume this check is enough for certain cases, probably not for all of them.
-          // We can't deny visiting of the argument for all the cases because of chance to break
-          // some cases we could not imagine at the time of changes
-          switch (argument.NodeType) {
-            case ExpressionType.TypeAs:
-            case ExpressionType.Convert:
-            case ExpressionType.ConvertChecked:
-              if (argument.Type == WellKnownTypes.Object && State.ShouldOmitConvertToObject)
-                argument = argument.StripCasts();
-              break;
+        if (State.GroupingKey || State.OrderingKey) {
+          var requireVisit = !argument.IsExtendedExpression() && argument.NodeType switch {
+            ExpressionType.New
+              or ExpressionType.Call
+              or ExpressionType.Coalesce
+              or ExpressionType.Conditional => true,
+            _ => false
+          };
+
+          var currentLambda = State.CurrentLambda;
+          if (currentLambda is not null && context.Bindings.TryGetValue(currentLambda.Parameters[0], out var projection) 
+            && !requireVisit) {
+            // Here, we try to detect whether the expression has already visited, in such cases
+            // re-visiting it may cause issues. For instance, .OrderBy(x=>x.SomeField) translation
+            // gets projection of already visited source and substitutes parameter 'x' access with 
+            // that projection. For now TranslatorState.ShouldOmitConvertToObject == true, is a marker
+            // of OrderBy visiting, because it is the only place that sets 'true' to the property,
+            // but we can't rely on it for future-proof solution.
+
+            // Knowing that parameter-to-projection binding happens when expression has visited,
+            // we assume this check is enough for certain cases, probably not for all of them.
+            // We can't deny visiting of the argument for all the cases because of chance to break
+            // some cases we could not imagine at the time of changes
+            switch (argument.NodeType) {
+              case ExpressionType.TypeAs:
+              case ExpressionType.Convert:
+              case ExpressionType.ConvertChecked:
+                if (argument.Type == typeof(object) && State.ShouldOmitConvertToObject)
+                  argument = argument.StripCasts();
+                break;
+            }
+          }
+          else {
+            argument = Visit(argument);
           }
         }
         else {
@@ -1709,7 +1735,8 @@ namespace Xtensive.Orm.Linq
         .ToArray();
       int offset = itemProjector.DataSource.Header.Length;
       var oldDataSource = itemProjector.DataSource;
-      var newDataSource = entityExpression.IsNullable
+
+      var newDataSource = entityExpression.IsNullable || oldDataSource.CheckIfLeftJoinPrefered()
         ? itemProjector.DataSource.LeftJoin(joinedRs, keyPairs)
         : itemProjector.DataSource.Join(joinedRs, keyPairs);
       itemProjector.DataSource = newDataSource;
@@ -1735,7 +1762,9 @@ namespace Xtensive.Orm.Linq
       var oldDataSource = originalItemProjector.DataSource;
       var offset = oldDataSource.Header.Length;
 
-      var newDataSource = oldDataSource.LeftJoin(joinedRs, keyPairs);
+      var newDataSource = entityFieldExpression.IsNullable || oldDataSource.CheckIfLeftJoinPrefered()
+        ? oldDataSource.LeftJoin(joinedRs, keyPairs)
+        : oldDataSource.Join(joinedRs, keyPairs);
       originalItemProjector.DataSource = newDataSource;
       entityFieldExpression.RegisterEntityExpression(offset);
       context.RebindApplyParameter(oldDataSource, newDataSource);

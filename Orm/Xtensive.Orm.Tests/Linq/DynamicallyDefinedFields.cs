@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2014 Xtensive LLC.
+// Copyright (C) 2014 Xtensive LLC.
 // All rights reserved.
 // For conditions of distribution and use, see license.
 // Created by: Alexey Kulakov
@@ -1265,7 +1265,7 @@ namespace Xtensive.Orm.Tests.Linq
       using (session.Activate())
       using (var transction = session.OpenTransaction()) {
         Assert.DoesNotThrow(() => {
-          session.Query.All<Area>().LeftJoin(session.Query.All<Group>(), area => (Group)area[testData.GroupFieldName],
+          session.Query.All<Area>().LeftJoinEx(session.Query.All<Group>(), area => (Group)area[testData.GroupFieldName],
             group => group, (area, @group) => new { Area = area, Group = group });
         });
       }
@@ -1378,7 +1378,7 @@ namespace Xtensive.Orm.Tests.Linq
     protected override Orm.Configuration.DomainConfiguration BuildConfiguration()
     {
       var configuration = base.BuildConfiguration();
-      configuration.Types.Register(typeof (Area).Assembly, typeof (Area).Namespace);
+      configuration.Types.RegisterCaching(typeof (Area).Assembly, typeof (Area).Namespace);
       configuration.UpgradeMode = DomainUpgradeMode.Recreate;
       return configuration;
     }

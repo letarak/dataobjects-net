@@ -48,6 +48,7 @@ namespace Xtensive.Orm.Upgrade
     private readonly List<string> enforceChangedColumns = new List<string>();
     private readonly ISqlExecutor sqlExecutor;
     private readonly bool allowCreateConstraints;
+    private readonly bool removeFkBeforeIndex;
 
     private readonly string collationName;
     private readonly ActionSequence actions;
@@ -63,6 +64,7 @@ namespace Xtensive.Orm.Upgrade
     private readonly List<DataAction> clearDataActions = new List<DataAction>();
     private readonly HashSet<TableColumn> recreatedColumns = new HashSet<TableColumn>();
     private readonly Dictionary<string, SequenceDescriptor> removedGeneratorDescriptors = new Dictionary<string, SequenceDescriptor>();
+    private readonly List<(Table, string)> removedForeignKeysDueToIndexes = new List<(Table, string)>();
 
 
     private UpgradeActionSequenceBuilder currentOutput;
@@ -565,8 +567,16 @@ namespace Xtensive.Orm.Upgrade
         return;
 
       var index = table.Indexes[secondaryIndexInfo.Name];
+      if (removeFkBeforeIndex && secondaryIndexInfo.Parent.ForeignKeys.TryGetValue(secondaryIndexInfo.Name, out var dependantFk)) {
+        var foreignKey = table.TableConstraints[dependantFk.Name];
+        if (foreignKey != null) {
+          removedForeignKeysDueToIndexes.Add((table, foreignKey.Name));
+          preCleanupDataOutput.RegisterCommand(SqlDdl.Alter(table, SqlDdl.DropConstraint(foreignKey)));
+          _ = table.TableConstraints.Remove(foreignKey);
+        }
+      }
       preCleanupDataOutput.RegisterCommand(SqlDdl.Drop(index));
-      table.Indexes.Remove(index);
+      _ = table.Indexes.Remove(index);
     }
 
     private void VisitAlterSecondaryIndexAction(NodeAction action)
@@ -597,9 +607,14 @@ namespace Xtensive.Orm.Upgrade
       if (table==null)
         return;
 
+      if (removeFkBeforeIndex && removedForeignKeysDueToIndexes.Contains((table, foreignKeyInfo.Name))) {
+        // index removal already causes FK removal
+        return;
+      }
+
       var foreignKey = table.TableConstraints[foreignKeyInfo.Name];
       preCleanupDataOutput.RegisterCommand(SqlDdl.Alter(table, SqlDdl.DropConstraint(foreignKey)));
-      table.TableConstraints.Remove(foreignKey);
+      _ = table.TableConstraints.Remove(foreignKey);
     }
 
     private void VisitAlterForeignKeyAction(NodeAction action)
@@ -1310,34 +1325,29 @@ namespace Xtensive.Orm.Upgrade
       ActionSequence actions, SchemaExtractionResult sqlModel, StorageModel sourceModel, StorageModel targetModel,
       List<string> enforceChangedColumns, bool allowCreateConstraints)
     {
-      ArgumentValidator.EnsureArgumentNotNull(handlers, "handlers");
-      ArgumentValidator.EnsureArgumentNotNull(sqlExecutor, "sqlExecutor");
-      ArgumentValidator.EnsureArgumentNotNull(resolver, "resolver");
-      ArgumentValidator.EnsureArgumentNotNull(actions, "actions");
-      ArgumentValidator.EnsureArgumentNotNull(sqlModel, "sqlModel");
-      ArgumentValidator.EnsureArgumentNotNull(sourceModel, "sourceModel");
-      ArgumentValidator.EnsureArgumentNotNull(targetModel, "targetModel");
-      ArgumentValidator.EnsureArgumentNotNull(enforceChangedColumns, "enforceChangedColumns");
+      ArgumentNullException.ThrowIfNull(handlers);
 
       driver = handlers.StorageDriver;
       providerInfo = handlers.ProviderInfo;
       sequenceQueryBuilder = handlers.SequenceQueryBuilder;
-      providerInfo = handlers.ProviderInfo;
       typeIdColumnName = handlers.NameBuilder.TypeIdColumnName;
 
-      this.resolver = resolver;
-      this.sqlModel = sqlModel;
-      this.actions = actions;
-      this.sourceModel = sourceModel;
-      this.targetModel = targetModel;
-      this.enforceChangedColumns = enforceChangedColumns;
-      this.sqlExecutor = sqlExecutor;
+      this.resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
+      this.sqlModel = sqlModel ?? throw new ArgumentNullException(nameof(sqlModel));
+      this.actions = actions ?? throw new ArgumentNullException(nameof(actions));
+      this.sourceModel = sourceModel ?? throw new ArgumentNullException(nameof(sourceModel));
+      this.targetModel = targetModel ?? throw new ArgumentNullException(nameof(targetModel));
+      this.enforceChangedColumns = enforceChangedColumns ?? throw new ArgumentNullException(nameof(enforceChangedColumns));
+      this.sqlExecutor = sqlExecutor ?? throw new ArgumentNullException(nameof(sqlExecutor));
       this.allowCreateConstraints = allowCreateConstraints;
 
       if (providerInfo.Supports(ProviderFeatures.Collations)) {
         var collation = handlers.Domain.Configuration.Collation;
         if (!string.IsNullOrEmpty(collation))
           collationName = collation;
+      }
+      if (providerInfo.ProviderName == WellKnown.Provider.MySql) {
+        removeFkBeforeIndex = true;
       }
     }
   }

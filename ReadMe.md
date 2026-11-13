@@ -1,5 +1,5 @@
 ## :exclamation: Important :exclamation:
-We discovered a serious issue connected to entity saving to storage for provider that use batching. Though its appearance is rare, version update is **strongly recommended**.
+We discovered a serious issue connected to entity saving to storage for providers that use batching. Though its appearance is rare, version update is **strongly recommended**.
 
 Minimal versions in which the issue is addressed: [6.0.12](https://github.com/DataObjects-NET/dataobjects-net/releases/tag/6.0.12),
 [7.0.4](https://github.com/DataObjects-NET/dataobjects-net/releases/tag/7.0.4),
@@ -17,8 +17,8 @@ Supported databases:
 - MS SQL Server 2008 R2, 2012, 2014, 2016, 2017, 2019, 2022
 - MS Azure SQL Database
 - Oracle 10g, 11g
-- PostgreSQL 8.3, 8.4, 9.0, 9.1, 9.2, 10, 11, 12, 13, 14, 15
-- MySQL 5.6, 5.7, 8.0
+- PostgreSQL 8.3, 8.4, 9.0, 9.1, 9.2, 10, 11, 12, 13, 14, 15, 16, 17, 18
+- MySQL 5.6, 5.7, 8.x, 9.x
 - Firebird 2.5, 4.0
 - Sqlite 3
 

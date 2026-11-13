@@ -196,7 +196,7 @@ namespace Xtensive.Sql.Dml
 
     public static implicit operator SqlExpression(string value)
     {
-      ArgumentValidator.EnsureArgumentNotNull(value, "value");
+      ArgumentNullException.ThrowIfNull(value);
       return new SqlLiteral<string>(value);
     }
 
@@ -241,7 +241,7 @@ namespace Xtensive.Sql.Dml
 
     public sealed override bool Equals(object obj) => ReferenceEquals(this, obj);
 
-    public override SqlExpression Clone() => Clone(new SqlNodeCloneContext(false));
+    public override SqlExpression Clone() => Clone(new SqlNodeCloneContext());
 
     internal override abstract SqlExpression Clone(SqlNodeCloneContext context);
 

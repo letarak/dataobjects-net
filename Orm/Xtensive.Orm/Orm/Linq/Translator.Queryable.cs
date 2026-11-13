@@ -322,7 +322,7 @@ namespace Xtensive.Orm.Linq
         currentIndex++;
       }
 
-      var recordSet = targetTypeInfo.Indexes.PrimaryIndex.GetQuery().Alias(context.GetNextAlias()).Select(indexes);
+      CompilableProvider recordSet = targetTypeInfo.Indexes.PrimaryIndex.GetQuery().Alias(context.GetNextAlias()).Select(indexes);
       var keySegment = visitedSource.ItemProjector.GetColumns(ColumnExtractionModes.TreatEntityAsKey);
       var keyPairs = keySegment
         .Select((leftIndex, rightIndex) => new Pair<int>(leftIndex, rightIndex))
@@ -356,7 +356,9 @@ namespace Xtensive.Orm.Linq
       var recordSet = projection.ItemProjector.DataSource;
       var targetTypeInfo = context.Model.Types[targetType];
       var sourceTypeInfo = context.Model.Types[sourceType];
-      var map = Enumerable.Repeat(-1, recordSet.Header.Columns.Count).ToArray();
+      var map = new int[recordSet.Header.Columns.Count];
+      Array.Fill(map, -1);
+
       var targetFieldIndex = 0;
       var targetFields = targetTypeInfo.Fields.Where(f => f.IsPrimitive);
       foreach (var targetField in targetFields) {
@@ -711,9 +713,11 @@ namespace Xtensive.Orm.Linq
       MethodCallExpression expressionPart)
     {
       var aggregateType = ExtractAggregateType(expressionPart);
+      
       var origin = VisitAggregateSource(source, argument, aggregateType, expressionPart);
       var originProjection = origin.First;
       var originColumnIndex = origin.Second;
+
       var aggregateDescriptor = new AggregateColumnDescriptor(
         context.GetNextColumnAlias(), originColumnIndex, aggregateType);
       var originDataSource = originProjection.ItemProjector.DataSource;
@@ -1118,7 +1122,7 @@ namespace Xtensive.Orm.Linq
         var direction = item.Value;
         var sortParameter = sortExpression.Parameters[0];
         using (context.Bindings.Add(sortParameter, projection))
-        using (CreateScope(new TranslatorState(State) { ShouldOmitConvertToObject = true, CalculateExpressions = true })) {
+        using (CreateScope(new TranslatorState(State) { ShouldOmitConvertToObject = true, CalculateExpressions = true, OrderingKey = true })) {
           var orderByProjector = (ItemProjectorExpression) VisitLambda(sortExpression);
           var columns = orderByProjector
             .GetColumns(ColumnExtractionModes.TreatEntityAsKey | ColumnExtractionModes.Distinct);
@@ -1317,7 +1321,7 @@ namespace Xtensive.Orm.Linq
                 return selectManyInfo.GroupByProjection;
               }
 
-              throw new NotImplementedException();
+              throw new NotImplementedException(Strings.ExResultSelectorIsNotSupportedForSelectManyOverGrouping);
             }
           }
 
@@ -1569,22 +1573,12 @@ namespace Xtensive.Orm.Linq
 
       var outerItemProjector = outer.ItemProjector.RemoveOwner();
       var innerItemProjector = inner.ItemProjector.RemoveOwner();
-      var outerColumnList = outerItemProjector.GetColumns(ColumnExtractionModes.Distinct).ToList();
-      var innerColumnList = innerItemProjector.GetColumns(ColumnExtractionModes.Distinct).ToList();
+      var outerColumns = outerItemProjector.GetColumns(ColumnExtractionModes.Distinct).ToArray();
+      var innerColumns = innerItemProjector.GetColumns(ColumnExtractionModes.Distinct).ToArray();
 
-      int[] outerColumns, innerColumns;
-      if (!outerColumnList.Except(innerColumnList).Any() && outerColumnList.Count == innerColumnList.Count) {
-        var outerColumnListCopy = outerColumnList.ToArray();
-        Array.Sort(outerColumnListCopy);
-        outerColumns = outerColumnListCopy;
-
-        var innerColumnListCopy = innerColumnList.ToArray();
-        Array.Sort(innerColumnListCopy);
-        innerColumns = innerColumnListCopy;
-      }
-      else {
-        outerColumns = outerColumnList.ToArray();
-        innerColumns = innerColumnList.ToArray();
+      if (!outerColumns.Except(innerColumns).Any() && outerColumns.Length == innerColumns.Length) {
+        Array.Sort(outerColumns);
+        Array.Sort(innerColumns);
       }
 
       var outerRecordSet = ShouldWrapDataSourceWithSelect(outerItemProjector, outerColumns)

@@ -1,4 +1,4 @@
-// Copyright (C) 2012-2023 Xtensive LLC.
+// Copyright (C) 2012-2025 Xtensive LLC.
 // This code is distributed under MIT license terms.
 // See the License.txt file in the project root for more information.
 
@@ -294,10 +294,18 @@ namespace Xtensive.Sql.Drivers.PostgreSql.v8_0
           if (index.IsSpatial) {
             _ = output.Append(" USING GIST");
           }
+          break;
+        case CreateIndexSection.ColumnsEnter:
           _ = output.Append("(");
           break;
-        case CreateIndexSection.StorageOptions:
+        case CreateIndexSection.ColumnsExit:
           _ = output.Append(")");
+          break;
+        case CreateIndexSection.NonkeyColumnsEnter:
+          break;
+        case CreateIndexSection.NonkeyColumnsExit:
+          break;
+        case CreateIndexSection.StorageOptions:
           AppendIndexStorageParameters(output, index);
           if (!string.IsNullOrEmpty(index.Filegroup)) {
             _ = output.Append(" TABLESPACE ");
@@ -305,10 +313,10 @@ namespace Xtensive.Sql.Drivers.PostgreSql.v8_0
           }
 
           break;
-        case CreateIndexSection.Exit:
-          break;
         case CreateIndexSection.Where:
           _ = output.Append(" WHERE ");
+          break;
+        case CreateIndexSection.Exit:
           break;
         default:
           break;
@@ -404,11 +412,11 @@ namespace Xtensive.Sql.Drivers.PostgreSql.v8_0
       }
       switch (section) {
         case ExtractSection.Entry:
-          _ = context.Output.AppendOpeningPunctuation(isSecond ? "(trunc(extract(" : "(extract(");
+          _ = context.Output.AppendOpeningPunctuation(isSecond || isMillisecond ? "(trunc(extract(" : "(extract(");
           break;
         case ExtractSection.Exit:
           _ = context.Output.Append(isMillisecond
-           ? ")::int8 % 1000)"
+           ? "))::int8 % 1000)"
            : isSecond ? ")))" : ")::int8)"
           );
           break;

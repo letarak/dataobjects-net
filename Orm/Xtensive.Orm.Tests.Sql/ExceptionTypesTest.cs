@@ -1,4 +1,4 @@
-// Copyright (C) 2010-2023 Xtensive LLC.
+// Copyright (C) 2010-2025 Xtensive LLC.
 // This code is distributed under MIT license terms.
 // See the License.txt file in the project root for more information.
 // Created by: Denis Krjuchkov
@@ -31,18 +31,20 @@ namespace Xtensive.Orm.Tests.Sql
     private const string UniqueTableName = "TheUnique";
     private const string CheckedTableName = "TheChecked";
 
-    private Schema schema;
+    protected Schema schema;
 
     protected override void TestFixtureSetUp()
     {
       base.TestFixtureSetUp();
       schema = ExtractDefaultSchema();
+      Connection.BeginTransaction();
       EnsureTableNotExists(schema, TimeoutTableName);
       EnsureTableNotExists(schema, DeadlockTableName);
       EnsureTableNotExists(schema, SlaveTableName);
       EnsureTableNotExists(schema, MasterTableName);
       EnsureTableNotExists(schema, UniqueTableName);
       EnsureTableNotExists(schema, CheckedTableName);
+      Connection.Commit();
     }
 
     public override void TearDown()
@@ -221,9 +223,13 @@ namespace Xtensive.Orm.Tests.Sql
     [Test]
     public virtual void TimeoutTest()
     {
+      Require.ProviderIsNot(StorageProvider.Firebird, "For Some reason one of transactions \"sees\" uncommited insert and no timeout happens");
+
+      Connection.BeginTransaction();
       var table = schema.CreateTable(TimeoutTableName);
       _ = CreatePrimaryKey(table);
       _ = ExecuteNonQuery(SqlDdl.Create(table));
+      Connection.Commit();
 
       var tableRef = SqlDml.TableRef(table);
       var insert = SqlDml.Insert(tableRef);
@@ -276,12 +282,12 @@ namespace Xtensive.Orm.Tests.Sql
       Assert.AreEqual(expected, actual);
     }
 
-    private void AssertExceptionType(ISqlCompileUnit statement, SqlExceptionType expectedExceptionType)
+    protected void AssertExceptionType(ISqlCompileUnit statement, SqlExceptionType expectedExceptionType)
     {
       AssertExceptionType(Connection, statement, expectedExceptionType);
     }
 
-    private void AssertExceptionType(SqlConnection connection, ISqlCompileUnit statement, SqlExceptionType expectedExceptionType)
+    protected void AssertExceptionType(SqlConnection connection, ISqlCompileUnit statement, SqlExceptionType expectedExceptionType)
     {
       var commandText = Driver.Compile(statement).GetCommandText();
       AssertExceptionType(connection, commandText, expectedExceptionType);
@@ -299,7 +305,7 @@ namespace Xtensive.Orm.Tests.Sql
       Assert.Fail("Exception was not thrown");
     }
 
-    private TableColumn CreatePrimaryKey(Table table)
+    protected TableColumn CreatePrimaryKey(Table table)
     {
       var column = table.CreateColumn(IdColumnName, Driver.TypeMappings[typeof (int)].MapType());
       _ = table.CreatePrimaryKey("pk_" + table.Name, column);

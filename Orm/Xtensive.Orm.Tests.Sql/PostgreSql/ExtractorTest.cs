@@ -92,10 +92,23 @@ namespace Xtensive.Orm.Tests.Sql.PostgreSql
 
     protected override string GetIndexExtractionPrepareScript(string tableName)
     {
-      return
-        $"CREATE TABLE \"{tableName}\" (\"column1\" int, \"column2\" int);" +
-        $"\n CREATE INDEX \"{tableName}_index1_desc_asc\" on \"{tableName}\" (\"column1\" desc, \"column2\" asc);" +
-        $"\n CREATE UNIQUE INDEX \"{tableName}_index1_u_asc_desc\" on \"{tableName}\" (\"column1\" asc, \"column2\" desc);";
+      // CREATE TABLE table1 (column1 int,  column2 int);
+      // CREATE INDEX table1_index1_desc_asc on table1 (column1 desc, column2 asc);
+      // CREATE UNIQUE INDEX table1_index1_u_asc_desc on table1 (column1 asc, column2 desc);
+      // CREATE UNIQUE INDEX table1_index_with_included_columns on table1 (column1 asc) include (column2);
+      if (NonKeyColumnsSupported) {
+        return
+          $"CREATE TABLE \"{tableName}\" (\"column1\" int, \"column2\" int);" +
+          $"\n CREATE INDEX \"{tableName}_index1_desc_asc\" on \"{tableName}\" (\"column1\" desc, \"column2\" asc);" +
+          $"\n CREATE UNIQUE INDEX \"{tableName}_index1_u_asc_desc\" on \"{tableName}\" (\"column1\" asc, \"column2\" desc);" +
+          $"\n CREATE UNIQUE INDEX \"{tableName}_index_with_included_columns\" on \"{tableName}\" (\"column1\" asc) include (\"column2\");";
+      }
+      else {
+        return
+          $"CREATE TABLE \"{tableName}\" (\"column1\" int, \"column2\" int);" +
+          $"\n CREATE INDEX \"{tableName}_index1_desc_asc\" on \"{tableName}\" (\"column1\" desc, \"column2\" asc);" +
+          $"\n CREATE UNIQUE INDEX \"{tableName}_index1_u_asc_desc\" on \"{tableName}\" (\"column1\" asc, \"column2\" desc);";
+      }
     }
     protected override string GetIndexExtractionCleanUpScript(string tableName) => $"drop table \"{tableName}\";";
 
@@ -156,6 +169,11 @@ namespace Xtensive.Orm.Tests.Sql.PostgreSql
     [Test]
     public void ExtractDateTimeOffsetFields()
     {
+      var expectedResult0 = ExecuteScalar("Select ('0001-01-01 00:00:00+00:00'::timestamp(0) with time zone)::varchar(32)");
+      var expectedResult1 = ExecuteScalar("Select ('0001-01-01 00:00:00.0+00:00'::timestamp(1) with time zone)::varchar(32)");
+      var expectedResult2 = ExecuteScalar("Select ('0001-01-01 00:00:00.00+00:00'::timestamp(2) with time zone)::varchar(32)");
+      var expectedResult3 = ExecuteScalar("Select ('0001-01-01 00:00:00.000+00:00'::timestamp(3) with time zone)::varchar(32)");
+
       var createTableQuery = GetExtractDateTimeOffsetFieldsPrepareScript("InteractionLog");
       RegisterCleanupScript(GetExtractDateTimeOffsetFieldsCleanupScript, "InteractionLog");
 
@@ -168,25 +186,25 @@ namespace Xtensive.Orm.Tests.Sql.PostgreSql
       Assert.That(tableColumn.DataType.Type, Is.EqualTo(SqlType.DateTimeOffset));
       Assert.That(tableColumn.DefaultValue, Is.InstanceOf<SqlNative>());
       var defaultExpression = (SqlNative) tableColumn.DefaultValue;
-      Assert.That(defaultExpression.Value, Is.EqualTo("'0001-01-01 04:02:33+04:02:33'::timestamp(0) with time zone"));
+      Assert.That(defaultExpression.Value, Is.EqualTo($"'{expectedResult0}'::timestamp(0) with time zone"));
 
       tableColumn = testTable.TableColumns["DateTimeOffset1"];
       Assert.That(tableColumn.DataType.Type, Is.EqualTo(SqlType.DateTimeOffset));
       Assert.That(tableColumn.DefaultValue, Is.InstanceOf<SqlNative>());
       defaultExpression = (SqlNative) tableColumn.DefaultValue;
-      Assert.That(defaultExpression.Value, Is.EqualTo("'0001-01-01 04:02:33+04:02:33'::timestamp(1) with time zone"));
+      Assert.That(defaultExpression.Value, Is.EqualTo($"'{expectedResult1}'::timestamp(1) with time zone"));
 
       tableColumn = testTable.TableColumns["DateTimeOffset2"];
       Assert.That(tableColumn.DataType.Type, Is.EqualTo(SqlType.DateTimeOffset));
       Assert.That(tableColumn.DefaultValue, Is.InstanceOf<SqlNative>());
       defaultExpression = (SqlNative) tableColumn.DefaultValue;
-      Assert.That(defaultExpression.Value, Is.EqualTo("'0001-01-01 04:02:33+04:02:33'::timestamp(2) with time zone"));
+      Assert.That(defaultExpression.Value, Is.EqualTo($"'{expectedResult2}'::timestamp(2) with time zone"));
 
       tableColumn = testTable.TableColumns["DateTimeOffset3"];
       Assert.That(tableColumn.DataType.Type, Is.EqualTo(SqlType.DateTimeOffset));
       Assert.That(tableColumn.DefaultValue, Is.InstanceOf<SqlNative>());
       defaultExpression = (SqlNative) tableColumn.DefaultValue;
-      Assert.That(defaultExpression.Value, Is.EqualTo("'0001-01-01 04:02:33+04:02:33'::timestamp(3) with time zone"));
+      Assert.That(defaultExpression.Value, Is.EqualTo($"'{expectedResult3}'::timestamp(3) with time zone"));
     }
 
 

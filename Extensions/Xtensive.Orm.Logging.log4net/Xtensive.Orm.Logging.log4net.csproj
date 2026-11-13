@@ -16,13 +16,13 @@
     <PackageReadmeFile>ReadMe.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="log4net" Version="2.0.10" />
+    <PackageReference Include="log4net" Version="3.0.3" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Orm\Xtensive.Orm\Xtensive.Orm.csproj" />
   </ItemGroup>
   <ItemGroup Label="Nuget content">
-    <Content Include="$(ProjectDir)NuGetContent\**">
+    <Content Include="$(ProjectDir)NugetContent\**">
       <PackagePath>.</PackagePath>
     </Content>
   </ItemGroup>

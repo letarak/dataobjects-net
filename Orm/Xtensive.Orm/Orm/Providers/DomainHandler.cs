@@ -6,6 +6,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.Loader;
 using Xtensive.Core;
 using Xtensive.Orm.Building.Builders;
 using Xtensive.Orm.Linq.MemberCompilation;
@@ -129,7 +131,7 @@ namespace Xtensive.Orm.Providers
     /// <returns>Compiler containers for current provider.</returns>
     protected virtual IEnumerable<Type> GetProviderCompilerContainers()
     {
-      return new[] {
+      IEnumerable<Type> basicCompilerContainers = new[] {
         typeof (NullableCompilers),
         typeof (StringCompilers),
         typeof (DateTimeCompilers),
@@ -141,10 +143,29 @@ namespace Xtensive.Orm.Providers
         typeof (NumericCompilers),
         typeof (DecimalCompilers),
         typeof (GuidCompilers),
-        //typeof (VbStringsCompilers),
-        //typeof (VbDateAndTimeCompilers),
         typeof (EnumCompilers),
       };
+      var result = basicCompilerContainers;
+      var allLoadedAssemblies = AssemblyLoadContext.All.SelectMany(static c => c.Assemblies);
+      // dynamic registration to not cause assembly loading
+      if (allLoadedAssemblies.Any(static a => a.GetName().Name.Equals("FSharp.Core", StringComparison.OrdinalIgnoreCase))) {
+        result = result.Concat(new[] {
+          typeof (FSharpMathOperationsCompilers),
+          typeof (FSharpOperatorsCompilers),
+          typeof (FSharpStringCompilers),
+          typeof (FSharpConversionsCompilers),
+        });
+      }
+
+      if (allLoadedAssemblies.Any(static a => a.GetName().Name.StartsWith("Microsoft.VisualBasic", StringComparison.OrdinalIgnoreCase))) {
+        result = result.Concat(new[] {
+          typeof (VbConversionsCompilers),
+          typeof (VbStringsCompilers),
+          typeof (VbDateAndTimeCompilers),
+        });
+      }
+
+      return result;
     }
 
     protected virtual SearchConditionCompiler CreateSearchConditionVisitor()
@@ -172,31 +193,29 @@ namespace Xtensive.Orm.Providers
     {
       var unordered = Domain.Services.GetAll<IQueryPreprocessor>();
       var ordered = unordered.SortTopologically((first, second) => second.IsDependentOn(first));
-      if (ordered==null)
-        throw new InvalidOperationException(Strings.ExCyclicDependencyInQueryPreprocessorGraphIsDetected);
-      QueryPreprocessors = ordered;
+      QueryPreprocessors = ordered ?? throw new InvalidOperationException(Strings.ExCyclicDependencyInQueryPreprocessorGraphIsDetected);
     }
 
     private static ProviderOrderingDescriptor ResolveOrderingDescriptor(CompilableProvider provider)
     {
-      bool isOrderSensitive = provider.Type==ProviderType.Skip 
-        || provider.Type == ProviderType.Take
-        || provider.Type == ProviderType.Seek
-        || provider.Type == ProviderType.Paging
-        || provider.Type == ProviderType.RowNumber;
-      bool preservesOrder = provider.Type==ProviderType.Take
-        || provider.Type == ProviderType.Skip
-        || provider.Type == ProviderType.Seek
-        || provider.Type == ProviderType.RowNumber
-        || provider.Type == ProviderType.Paging
-        || provider.Type == ProviderType.Distinct
-        || provider.Type == ProviderType.Alias;
-      bool isOrderBreaker = provider.Type == ProviderType.Except
-        || provider.Type == ProviderType.Intersect
-        || provider.Type == ProviderType.Union
-        || provider.Type == ProviderType.Concat
-        || provider.Type == ProviderType.Existence;
-      bool isSorter = provider.Type==ProviderType.Sort || provider.Type == ProviderType.Index;
+      var isOrderSensitive = provider.Type is ProviderType.Skip
+        or ProviderType.Take
+        or ProviderType.Seek
+        or ProviderType.Paging
+        or ProviderType.RowNumber;
+      var preservesOrder = provider.Type is ProviderType.Skip
+        or ProviderType.Take
+        or ProviderType.Seek
+        or ProviderType.Paging
+        or ProviderType.RowNumber
+        or ProviderType.Distinct
+        or ProviderType.Alias;
+      var isOrderBreaker = provider.Type is ProviderType.Except
+        or ProviderType.Intersect
+        or ProviderType.Union
+        or ProviderType.Concat
+        or ProviderType.Existence;
+      var isSorter = provider.Type is ProviderType.Sort or ProviderType.Index;
       return new ProviderOrderingDescriptor(isOrderSensitive, preservesOrder, isOrderBreaker, isSorter);
     }
 
